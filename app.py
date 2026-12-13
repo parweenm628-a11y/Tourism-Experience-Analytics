@@ -12,7 +12,8 @@ from sklearn.preprocessing import OneHotEncoder
 
 st.set_page_config(page_title="Tourism Experience Analytics", page_icon="🌍", layout="wide")
 
-DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
+APP_DIR = os.path.dirname(__file__)
+DATA_DIR = os.path.join(APP_DIR, "data")
 
 @st.cache_data
 def load_data():
@@ -27,14 +28,25 @@ def load_data():
         "cities": "City.xlsx",
         "items": "Item.xlsx",
     }
+    # Support both layouts: Excel files inside ./data/ OR beside app.py.
+    data_folder_complete = all(os.path.exists(os.path.join(DATA_DIR, f)) for f in filenames.values())
+    root_folder_complete = all(os.path.exists(os.path.join(APP_DIR, f)) for f in filenames.values())
+    if data_folder_complete:
+        source_dir = DATA_DIR
+    elif root_folder_complete:
+        source_dir = APP_DIR
+    else:
+        missing_data = [f for f in filenames.values() if not os.path.exists(os.path.join(DATA_DIR, f))]
+        missing_root = [f for f in filenames.values() if not os.path.exists(os.path.join(APP_DIR, f))]
+        raise FileNotFoundError(
+            "Some Excel files are missing. Keep all nine files either in a 'data' folder "
+            "beside app.py or directly beside app.py. "
+            f"Missing from data/: {', '.join(missing_data)}. "
+            f"Missing from repository root: {', '.join(missing_root)}."
+        )
     data = {}
     for key, filename in filenames.items():
-        path = os.path.join(DATA_DIR, filename)
-        if not os.path.exists(path):
-            raise FileNotFoundError(
-                f"Missing data/{filename}. Create a folder named 'data' "
-                "beside app.py and place all nine Excel files inside it."
-            )
+        path = os.path.join(source_dir, filename)
         data[key] = pd.read_excel(path)
     return data
 
